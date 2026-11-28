@@ -6,6 +6,13 @@ repositories {
     mavenCentral()
 }
 
+// Java toolchain to ensure consistent Java version across environments
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
 dependencies {
     testImplementation(
             "com.codeborne:selenide:7.18.2",
@@ -19,4 +26,9 @@ tasks.withType(JavaCompile) {
 
 test {
     useJUnitPlatform()
+    // Pass system properties to tests via -D arguments.
+    // These can be overridden by the Gradle command line.
+    systemProperty 'browser', System.getProperty('browser', 'chrome')
+    systemProperty 'headless', System.getProperty('headless', 'true')
+    systemProperty 'browserSize', System.getProperty('browserSize', '1920x1080')
 }

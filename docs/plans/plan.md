@@ -58,3 +58,19 @@ build/
 ---
 Все перечисленные значения отражают реальное состояние проекта на момент
 сборки. При последующих изменениях документ следует обновлять.
+
+## Фаза 1 — TestBase и воспроизводимость
+
+### Что изменено
+
+- Добавлен Gradle Wrapper (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.properties`).
+- В `build.gradle` прописаны системные свойства `browser`, `headless`, `browserSize`.
+- Создан класс `TestBase.java` в `src/test/java`, который инициализирует Selenide (browser, headless, browserSize, baseUrl) и закрывает драйвер после каждого теста.
+- `SearchTests.java` теперь наследует `TestBase` и импортирует статические методы Selenide.
+
+### Итоги
+
+- Запуск `gradlew.bat test` прошёл успешно (BUILD SUCCESSFUL).
+-- 1 тест, 0 неудач, 0 ошибок.
+---
+Фаза завершена, репозиторий готов к дальнейшим шагам.
