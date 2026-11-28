@@ -200,3 +200,74 @@ build/
   генератор, результаты совместимы.
 - Jar CLI не коммитится: разрешается через Maven/Gradle
   при каждом запуске таски.
+
+## Фаза 5 — GitHub Actions
+
+### Согласованные параметры
+
+- События: `push` в master, `pull_request` в master,
+  `workflow_dispatch` (для переопределяемых параметров).
+- Allure-отчёт: только artifacts прогона (JUnit XML,
+  allure-results, allure-report) — без GitHub Pages.
+- Параметры: `workflow_dispatch` inputs `browser`
+  (chrome/firefox), `headless`, `browserSize`; на push/PR
+  используются defaults через `inputs.X || 'default'`.
+
+### Что изменено
+
+- `.github/workflows/tests.yml`: checkout → setup-java 17 →
+  вывод версий браузеров/драйверов → `./gradlew test -D…` →
+  `allureReport` (только если есть `allure-results/*.json`) →
+  три upload-artifact шага с `if: always()` и проверками
+  `hashFiles`. `permissions: contents: read`; Actions
+  закреплены по SHA коммитов (checkout v6.0.3,
+  setup-java v5.6.0, upload-artifact v4.6.2).
+- `gradlew`: добавлен exec-бит (`100644 → 100755`) —
+  иначе `./gradlew` не запускается на Linux-раннере.
+- `gradle-wrapper.properties` + `gradlew`: Gradle 7.4.2 →
+  **8.14.8**. Причина: на CI с JDK 21 сборка падала с
+  `Unsupported class file major version 65` — Gradle 7.4.2
+  не поддерживает Java 21. Версия 8.14.8 выбрана как зрелый
+  патч-релиз линии 8.x (9.9.3 вышла накануне — слишком свежая).
+- `build.gradle`: toolchain `JavaLanguageVersion` 21 → **17**.
+  Локально установлен только JDK 17, CI ставит 17 через
+  setup-java — единая воспроизводимая версия; Allure Java 3
+  требует Java 17+, требование выполнено.
+
+### Проверки в реальном GitHub CI
+
+- Run на master (`45c76ea`, run 46153961062): **success**.
+  Лог: Chrome 158.0.8127.36 + ChromeDriver 158.0.8127.36
+  (версии совпадают, Selenium Manager не понадобился),
+  Firefox 160.0.1 доступен; `BUILD SUCCESSFUL`, отчёт
+  сгенерирован, все артефакты загружены.
+  **`--no-sandbox` НЕ потребовался** — флаг не добавлялся,
+  компромисс не применён.
+- Контролируемое падение теста (PR #1, run 46154192674):
+  `Run tests`=failure, `Generate Allure report`=success,
+  все 3 артефакта загружены (junit-xml 3.5 КБ,
+  allure-results 247 КБ, allure-report 1.4 МБ),
+  job conclusion=**failure** — статус не замаскирован.
+- Ошибка компиляции (PR #1, run 46154451789):
+  `Run tests`=failure, `Generate Allure report`=skipped,
+  upload allure-*=skipped (нет результатов — отчёт не
+  генерируется, «0 тестов» не считается успехом),
+  job conclusion=**failure**.
+- Временная ветка `ci-failure-check` и PR #1 удалены
+  после проверки.
+
+### Ограничения и заметки
+
+- Первый прогон (`d1a78c9`) упал на `Unsupported class file
+  major version 65` — Gradle 7.4.2 + JDK 21; исправлено
+  обновлением wrapper и toolchain (см. выше). План ранее
+  указывал Gradle 8.10 — фактически wrapper был 7.4.2,
+  расхождение зафиксировано.
+- `upload-artifact` предупреждает о Node.js 20 deprecation —
+  косметическое, на работу не влияет.
+- Node.js в окружении нет — Allure Report 3 по-прежнему
+  недоступен; в CI отчёт собирает тот же Report 2 CLI 2.46.2
+  через `./gradlew allureReport`.
+- `workflow_dispatch` проверен косвенно (run на push/PR);
+  ручной запуск с inputs не выполнялся — при необходимости
+  проверить через Actions → Run workflow.
