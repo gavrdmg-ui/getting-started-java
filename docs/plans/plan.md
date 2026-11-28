@@ -141,3 +141,62 @@ build/
   3 теста, 0 неудач, 0 ошибок.
 - Семантика идентична коммиту `7c00760` (до рефакторинга):
   те же локаторы, те же проверки, тот же порядок шагов.
+
+## Фаза 4 — Allure-отчёты
+
+### Согласованные решения
+
+- Два слоя разделены: **JVM-адаптеры** пишут `allure-results`,
+  **CLI-генератор** собирает HTML. Версии слоёв независимы.
+- JVM-адаптеры: `io.qameta.allure:allure-bom:3.1.1` (platform),
+  `allure-jupiter`, `allure-selenide` —Allure Java 3.x
+  валидирован против JUnit 6.1.x platform API (у нас JUnit 6.1.3);
+  `allure-jupiter` — актуальный артефакт вместо снятого `allure-junit5`;
+  `allure-selenide` target Selenide 7.x (у нас 7.18.2).
+- Генератор: **Allure Report 2 CLI, версия 2.46.2**
+  (`io.qameta.allure:allure-commandline`, Maven Central).
+  Обоснование: Node.js/npm в окружении отсутствует, а Report 3 —
+  npm-only; официальная документация подтверждает совместимость
+  результатов Allure Java 3 с Report 2 и Report 3. Выбран Java-only
+  стек. Артефакт — тонкий jar без main manifest, поэтому отчёт
+  собирается через Gradle-таску `allureReport` (JavaExec,
+  mainClass `io.qameta.allure.CommandLine`, classpath —
+  configuration `allureCli` с транзитивными зависимостями).
+- Шаги: **без `@Step` и без aspectjweaver** — `AllureSelenide`
+  пишет каждый Selenide-шаг (open/setValue/click/should) в отчёт;
+  именованные шаги для текущего объёма не оправдывают javaagent.
+
+### Что изменено
+
+- `build.gradle`: `ext` с версиями, configuration `allureCli`,
+  зависимости `allure-bom`/`allure-jupiter`/`allure-selenide`,
+  `systemProperty 'allure.results.directory' = 'build/allure-results'`,
+  `doFirst { delete 'build/allure-results' }` в `test` (чистка перед
+  прогоном), таска `allureReport`.
+- `base/TestBase.java`: `SelenideLogger.addListener("allure",
+  new AllureSelenide().screenshots(true).savePageSource(true))`
+  в `@BeforeEach`, `removeListener` в `@AfterEach`.
+
+### Проверки (фактические)
+
+- `gradlew.bat test` — BUILD SUCCESSFUL, 3 теста, 0 падений;
+  `build/allure-results` содержит 3 `-result.json`.
+- `gradlew.bat allureReport` — «Report successfully generated»,
+  `build/allure-report/summary.json`: `passed:3, total:3`,
+  `plugin: "Allure2"`; в test-cases видны шаги Selenide-команд.
+- Контролируемое падение (`shouldHaveResult("NO-SUCH-TEXT")`):
+  тест FAILED, job failure; в `allure-results` появились
+  `-attachment.png` (скриншот, 150 КБ) и `-attachment.html`
+  (page source); в отчёте статус failed. Assertion возвращён,
+  финальный прогон зелёный, отчёт перегенерирован с `--clean`.
+- Замечание: `allureReport` пишет warning «Could not find config
+  file config/allure.yml. Using the empty configuration» —
+  косметическое, конфиг не требуется.
+
+### Ограничения
+
+- Node.js не установлен — Report 3 недоступен без отдельной
+  установки; при переходе на Report 3 достаточно сменить
+  генератор, результаты совместимы.
+- Jar CLI не коммитится: разрешается через Maven/Gradle
+  при каждом запуске таски.

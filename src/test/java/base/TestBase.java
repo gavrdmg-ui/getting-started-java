@@ -2,6 +2,8 @@ package base;
 
 import com.codeborne.selenide.Configuration;
 import com.codeborne.selenide.Selenide;
+import com.codeborne.selenide.logevents.SelenideLogger;
+import io.qameta.allure.selenide.AllureSelenide;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 
@@ -24,10 +26,14 @@ public class TestBase {
         if (baseUrl != null) {
             Configuration.baseUrl = baseUrl;
         }
+        SelenideLogger.addListener("allure", new AllureSelenide()
+                .screenshots(true)
+                .savePageSource(true));
     }
 
     @AfterEach
     void tearDown() {
+        SelenideLogger.removeListener("allure");
         // Ensure the browser is closed after each test to avoid side‑effects.
         Selenide.closeWebDriver();
     }
