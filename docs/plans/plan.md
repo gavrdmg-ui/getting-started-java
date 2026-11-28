@@ -41,8 +41,6 @@ org.junit.jupiter:junit-jupiter:6.1.3
 org.junit.platform:junit-platform-launcher
 ```
 
-## Живой XML-отчёт
-
 ## Состояние репозитория
 - `.gitignore` содержит стандартные исключения для Gradle и IDE.
 - В исходной дереве проекта один тестовый класс – `src/test/java/SearchTests.java`.
