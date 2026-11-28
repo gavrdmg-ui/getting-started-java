@@ -31,3 +31,4 @@ public class SearchTests extends TestBase {
                 .shouldBeEmpty();
     }
 }
+this is not java {{
