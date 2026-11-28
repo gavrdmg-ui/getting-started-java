@@ -15,7 +15,7 @@ public class SearchTests extends TestBase {
     @Test
     void successfulSearchTest() {
         searchPage.open().searchFor("qa.guru")
-                .shouldHaveResult("QA.GURU");
+                .shouldHaveResult("NO-SUCH-TEXT");
     }
 
     @Test
