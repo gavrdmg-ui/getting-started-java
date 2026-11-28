@@ -74,3 +74,36 @@ build/
 -- 1 тест, 0 неудач, 0 ошибок.
 ---
 Фаза завершена, репозиторий готов к дальнейшим шагам.
+
+## Фаза 2 — Ещё два теста
+
+### Что изменено
+
+- В `SearchTests.java` добавлены два теста (всего 3):
+  - `searchResultLeadsToRepository` — поиск `selenide` в репозиториях,
+    переход по ссылке на конкретный репозиторий `/selenide/selenide`
+    (по `href`, без привязки к позиции в выдаче) и проверка
+    `meta[name='octolytics-dimension-repository_nwo']` = `selenide/selenide`.
+  - `searchWithImpossibleStarsFilterShowsEmptyState` — запрос
+    `stars:<0` (логически невозможное число звёзд) и проверка сообщения
+    `did not match any repositories` в `main`.
+- Новые импорты: `attribute`, `visible` из `Condition`.
+
+### Проверка сценариев в реальном UI (до написания кода)
+
+- `github.com/search?q=selenide&type=repositories`: в `[data-testid='results-list']`
+  есть ссылка `a[href='/selenide/selenide']`.
+- Страница `github.com/selenide/selenide`: meta-тег
+  `octolytics-dimension-repository_nwo` содержит `selenide/selenide`.
+- `github.com/search?q=stars:<0&type=repositories`: `[data-testid='results-list']`
+  отсутствует, в `main` есть текст `did not match any repositories`.
+  Выбран `stars:<0` вместо случайной строки: пустая выдача
+  гарантирована семантически, а не вероятностно.
+
+### Итоги
+
+- `gradlew.bat test` — BUILD SUCCESSFUL, 3 теста, 0 неудач, 0 ошибок.
+- `gradlew.bat test -Dheadless=false --rerun-tasks` — BUILD SUCCESSFUL,
+  3 теста, 0 неудач, 0 ошибок.
+- Ограничения: github.com — внешний сервис, возможны HTTP 429
+  при частых прогонах; паузы/ретраи не добавлялись.
