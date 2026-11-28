@@ -107,3 +107,37 @@ build/
   3 теста, 0 неудач, 0 ошибок.
 - Ограничения: github.com — внешний сервис, возможны HTTP 429
   при частых прогонах; паузы/ретраи не добавлялись.
+
+## Фаза 3 — Page Object
+
+### Согласованный стиль
+
+- Стиль согласован с пользователем до реализации: fluent API,
+  проверки в `should…`-методах страниц, `private final SelenideElement`-поля,
+  имена методов — действия пользователя.
+- Добавлен `pages.RepositoryPage` (согласовано отдельно): проверка
+  meta `octolytics-dimension-repository_nwo` из теста перенесена
+  в `shouldBeRepository`, чтобы локаторы не оставались в тестах.
+
+### Что изменено
+
+- `pages/SearchPage` — `open()`, `openResults(url)`, `searchFor(query)`.
+- `pages/SearchResultsPage` — `shouldHaveResult`, `shouldBeEmpty`,
+  `openResult(href)` (поиск ссылки по `href`, не по позиции).
+- `pages.RepositoryPage` — `shouldBeRepository(nameWithOwner)`.
+- Тесты перенесены в `package tests` (`tests/SearchTests.java`).
+- `TestBase` перенесён в `package base`: наследование из именованного
+  пакета невозможно для класса в default package.
+- Локаторы, assertions и порядок проверок не менялись.
+- Особенность: метод `open()` в `SearchPage` конфликтовал со
+  статическим импортом `Selenide.open` — вызовы страниц
+  квалифицированы как `Selenide.open(...)`.
+
+### Итоги
+
+- `gradlew.bat test` — BUILD SUCCESSFUL, `tests.SearchTests`,
+  3 теста, 0 неудач, 0 ошибок.
+- `gradlew.bat test -Dheadless=false --rerun-tasks` — BUILD SUCCESSFUL,
+  3 теста, 0 неудач, 0 ошибок.
+- Семантика идентична коммиту `7c00760` (до рефакторинга):
+  те же локаторы, те же проверки, тот же порядок шагов.
