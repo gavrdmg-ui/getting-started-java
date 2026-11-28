@@ -9,7 +9,7 @@ repositories {
 // Java toolchain to ensure consistent Java version across environments
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(17)
     }
 }
 
