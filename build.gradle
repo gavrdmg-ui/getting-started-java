@@ -9,7 +9,9 @@ repositories {
 // Java toolchain to ensure consistent Java version across environments
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
+        // Can be overridden with -DjavaToolchainVersion (e.g. 21 on Jenkins agents)
+        languageVersion = JavaLanguageVersion.of(
+                Integer.parseInt(System.getProperty('javaToolchainVersion', '17')))
     }
 }
 
@@ -45,6 +47,9 @@ test {
     systemProperty 'headless', System.getProperty('headless', 'true')
     systemProperty 'browserSize', System.getProperty('browserSize', '1920x1080')
     systemProperty 'allure.results.directory', 'build/allure-results'
+    if (System.getProperty('chromeoptions.args') != null) {
+        systemProperty 'chromeoptions.args', System.getProperty('chromeoptions.args')
+    }
     doFirst {
         delete 'build/allure-results'
     }
