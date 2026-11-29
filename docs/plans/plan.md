@@ -350,3 +350,49 @@ build/
 - `job.status` в GitHub Actions принимает значения
   success/failure/cancelled — cancelled-исходы
   уведомляются так же (шаг `always()`).
+
+## Итерация — публикация Allure-отчёта в GitHub Pages
+
+### Согласованные решения
+
+- Триггер: только `push` в `master`; деплой **независимо от
+  результата тестов** (отчёт с падениями тоже публикуется).
+- Сайт публичный (репозиторий публичный) — согласовано.
+- Отчёт на сайте отражает последний прогон master.
+
+### Что изменено
+
+- `.github/workflows/tests.yml`:
+  - job `ui-tests`: output `report` (шаг `Check Allure report
+    availability`, `if: always()`) — деплой только при
+    реально сгенерированном `index.html`.
+  - job `deploy-report`: `needs: ui-tests`,
+    `if: always() && github.ref == 'refs/heads/master' &&
+    github.event_name == 'push' && needs.ui-tests.outputs.report
+    == 'true'`; `environment: github-pages`; permissions
+    `pages: write`, `id-token: write`, `contents: read`.
+    Шаги: download-artifact v6.0.0 → configure-pages v5.0.0 →
+    upload-pages-artifact v4.0.0 → deploy-pages v5.0.1
+    (все по SHA).
+- Настройки репозитория через API:
+  - Pages `build_type`: `legacy` (branch master) → `workflow`.
+  - Environment `github-pages` уже существовал с custom
+    branch policy = только `master` — деплой из других
+    веток заблокирован на уровне environment (проверено
+    через API, менять не потребовалось).
+
+### Проверки (фактические)
+
+- Run 46248996916 (push `b7b08ec`): оба job **success** —
+  `ui-tests` и `deploy-report` (Download/Configure/Upload/
+  Deploy — все success).
+- `https://gavrdmg-ui.github.io/getting-started-java/` →
+  HTTP 200, `<title>Allure Report`; `summary.json`:
+  `passed:3, total:3` — на сайте актуальный отчёт.
+
+### Ограничения
+
+- Деплой только с master: push в другие ветки и PR
+  отчёт на Pages не обновляют (согласовано).
+- При ошибке сборки (нет `index.html`) deploy-report
+  пропускается — сайт сохраняет предыдущий отчёт.
