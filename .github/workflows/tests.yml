@@ -28,6 +28,8 @@ permissions:
 jobs:
   ui-tests:
     runs-on: ubuntu-latest
+    outputs:
+      report: ${{ steps.report.outputs.available }}
     steps:
       - name: Checkout
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
@@ -92,3 +94,44 @@ jobs:
           TELEGRAM_NOTIFY_STATUS: ${{ job.status }}
           TELEGRAM_NOTIFY_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: java ci/TelegramNotifier.java build/test-results/test
+
+      - name: Check Allure report availability
+        id: report
+        if: always()
+        run: |
+          if [ -f build/allure-report/index.html ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy-report:
+    needs: ui-tests
+    if: >-
+      always() && github.ref == 'refs/heads/master' &&
+      github.event_name == 'push' &&
+      needs.ui-tests.outputs.report == 'true'
+    runs-on: ubuntu-latest
+    environment: github-pages
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    steps:
+      - name: Download Allure report artifact
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
+        with:
+          name: allure-report
+          path: report
+
+      - name: Configure Pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
+        with:
+          path: report
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
