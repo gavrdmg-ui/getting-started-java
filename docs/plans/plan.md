@@ -433,8 +433,12 @@ build/
   (если есть results), archiveArtifacts, Telegram notify
   через `ci/TelegramNotifier.java`; **обновлено**: вместо
   `withCredentials` telegram-параметры передаются как
-  параметры сборки — `TELEGRAM_BOT_TOKEN` (password,
-  маскируется Jenkins) и `TELEGRAM_CHAT_ID` (string).
+  параметры сборки — `TELEGRAM_BOT_TOKEN` и
+  `TELEGRAM_CHAT_ID` (оба string; password-параметр
+  отдаёт `hudson.util.Secret`, который нельзя
+  развернуть в sandboxed pipeline — значение было бы
+  видно только как маска, поэтому выбран string;
+  компромисс: токен виден в параметрах job'а).
   Пустые параметры → notify пропускается с warning;
   ошибка отправки → build FAILURE (согласованная
   семантика). Credentials в Jenkins не требуются.

@@ -17,10 +17,10 @@ pipeline {
             defaultValue: '1920x1080',
             description: 'Browser window size (e.g. 1920x1080)'
         )
-        password(
+        string(
             name: 'TELEGRAM_BOT_TOKEN',
             defaultValue: '',
-            description: 'Telegram bot token (leave empty to skip notification)'
+            description: 'Telegram bot token (visible to job viewers; leave empty to skip notification)'
         )
         string(
             name: 'TELEGRAM_CHAT_ID',
