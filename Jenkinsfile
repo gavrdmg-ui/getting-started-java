@@ -17,6 +17,16 @@ pipeline {
             defaultValue: '1920x1080',
             description: 'Browser window size (e.g. 1920x1080)'
         )
+        password(
+            name: 'TELEGRAM_BOT_TOKEN',
+            defaultValue: '',
+            description: 'Telegram bot token (leave empty to skip notification)'
+        )
+        string(
+            name: 'TELEGRAM_CHAT_ID',
+            defaultValue: '',
+            description: 'Telegram chat ID (leave empty to skip notification)'
+        )
     }
 
     options {
@@ -99,24 +109,26 @@ pipeline {
 
             script {
                 env.TELEGRAM_NOTIFY_STATUS = currentBuild.currentResult ?: 'UNKNOWN'
-                try {
-                    withCredentials([
-                        string(credentialsId: 'telegram-bot-token', variable: 'TELEGRAM_BOT_TOKEN'),
-                        string(credentialsId: 'telegram-chat-id', variable: 'TELEGRAM_CHAT_ID')
-                    ]) {
-                        sh '''
-                            export TELEGRAM_NOTIFY_PROJECT="${JOB_NAME}"
-                            export TELEGRAM_NOTIFY_CI="Jenkins"
-                            export TELEGRAM_NOTIFY_BRANCH="${BRANCH_NAME:-unknown}"
-                            export TELEGRAM_NOTIFY_COMMIT="$(git log -1 --pretty=%H 2>/dev/null || echo '')"
-                            export TELEGRAM_NOTIFY_RUN_URL="${BUILD_URL}"
-                            java ci/TelegramNotifier.java build/test-results/test
-                        '''
-                    }
-                } catch (err) {
-                    echo "Telegram notification failed: ${err.getMessage()}"
-                    if (currentBuild.currentResult in ['SUCCESS', null]) {
-                        currentBuild.result = 'FAILURE'
+                if (!params.TELEGRAM_BOT_TOKEN?.trim() || !params.TELEGRAM_CHAT_ID?.trim()) {
+                    echo 'Telegram parameters not provided - notification skipped'
+                } else {
+                    try {
+                        withEnv([
+                            "TELEGRAM_BOT_TOKEN=${params.TELEGRAM_BOT_TOKEN}",
+                            "TELEGRAM_CHAT_ID=${params.TELEGRAM_CHAT_ID}",
+                            "TELEGRAM_NOTIFY_PROJECT=${env.JOB_NAME}",
+                            "TELEGRAM_NOTIFY_CI=Jenkins",
+                            "TELEGRAM_NOTIFY_BRANCH=${env.BRANCH_NAME ?: 'unknown'}",
+                            "TELEGRAM_NOTIFY_COMMIT=${sh(returnStdout: true, script: 'git log -1 --pretty=%H 2>/dev/null || echo empty').trim()}",
+                            "TELEGRAM_NOTIFY_RUN_URL=${env.BUILD_URL}"
+                        ]) {
+                            sh 'java ci/TelegramNotifier.java build/test-results/test'
+                        }
+                    } catch (err) {
+                        echo "Telegram notification failed: ${err.getMessage()}"
+                        if (currentBuild.currentResult in ['SUCCESS', null]) {
+                            currentBuild.result = 'FAILURE'
+                        }
                     }
                 }
             }

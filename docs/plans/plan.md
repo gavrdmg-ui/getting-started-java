@@ -431,9 +431,13 @@ build/
   контейнере, sandbox Chrome не стартует);
   post{always}: junit (если есть XML), allure step
   (если есть results), archiveArtifacts, Telegram notify
-  через `ci/TelegramNotifier.java` + `withCredentials`
-  (`telegram-bot-token`, `telegram-chat-id`); ошибка
-  notify → build FAILURE (согласованная семантика).
+  через `ci/TelegramNotifier.java`; **обновлено**: вместо
+  `withCredentials` telegram-параметры передаются как
+  параметры сборки — `TELEGRAM_BOT_TOKEN` (password,
+  маскируется Jenkins) и `TELEGRAM_CHAT_ID` (string).
+  Пустые параметры → notify пропускается с warning;
+  ошибка отправки → build FAILURE (согласованная
+  семантика). Credentials в Jenkins не требуются.
 - `build.gradle`: toolchain версия параметризована
   `-DjavaToolchainVersion` (default 17); проброс
   `chromeoptions.args` в тестовую JVM при наличии.
@@ -467,10 +471,10 @@ build/
 
 ### Ограничения
 
-- Реальная Telegram-отправка из Jenkins НЕ проверена:
-  credentials `telegram-bot-token` и `telegram-chat-id`
-  ещё не созданы в Jenkins — каждый прогон будет FAILURE
-  на шаге notify, пока их нет (согласованное поведение).
+- Реальная Telegram-отправка из Jenkins на момент записи
+  не проверена: креды не были созданы, после чего notify
+  переведён на параметры сборки — требуется прогон с
+  заполненными `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`.
 - Allure-отчёт генерирует плагин Allure CLI **2.32.0**
   (не наша 2.46.2) — результаты Allure Java 3
   совместимы, но версии генераторов различаются.
