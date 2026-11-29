@@ -487,5 +487,48 @@ build/
   совместимы, но версии генераторов различаются.
 - `firefox` параметр реализован (`firefox-esr`), но не
   проверен реальным прогоном.
+- Прогон build #6 (финальный, master) — тесты SUCCESS,
+  FAILURE только из-за отсутствия telegram-кредов;
+  после перевода на параметры сборки — build #10 упал на
+  `Secret.trim()` (password-параметр → `hudson.util.Secret`),
+  исправлено переходом на `string` (`622dfe1`),
+  build #11: тесты SUCCESS, notify выполнился, но
+  `api.telegram.org` недоступен с агента (timeout 15s).
+
+## Финал — mini-review
+
+- Чистый checkout: `git clone` → `./gradlew test` →
+  BUILD SUCCESSFUL, 3 tests / 0 failures / 0 errors
+  (15 мин, включая скачивание зависимостей).
+- Git-аудит: 23 отслеживаемых файла; `build/`,
+  `allure-results`, секретов и временных файлов нет;
+  токены только через `secrets.*` (GitHub) и параметры
+  сборки (Jenkins).
+- Статусы CI проверены реальными прогонами: GitHub
+  Actions — success / падение теста / ошибка компиляции;
+  Jenkins — success / падение assertion / ошибка
+  компиляции / отсутствие результатов / ошибка notify.
+
+### Проверено
+
+- Локально: все тесты, Allure-отчёт, контролируемое
+  падение с вложениями, TelegramNotifier на mock API
+  (success/failure/timeout/битый XML/нет секретов).
+- GitHub Actions: зелёный прогон, падение тестов,
+  ошибка компиляции, артефакты, Pages-деплой,
+  реальная Telegram-отправка.
+- Jenkins: реальный агент `java-jdk21`, Chromium 156,
+  junit + Allure plugin + архивы, failure-сценарии.
+
+### Непроверенное / ограничения
+
+- Telegram-отправка из Jenkins — `api.telegram.org`
+  недоступен с агента (сетевая блокировка контура).
+- Jenkins `BROWSER=firefox` — не прогонялся.
+- Jenkins notify с пустыми параметрами — логика skip
+  написана, но не прогонялась отдельно (build #11 шёл
+  с заполненными параметрами).
+- `workflow_dispatch` inputs в GitHub Actions — не
+  запускались вручную.
 - Прогон build #6 (финальный, master) — см. статус
   последнего build job'а `rdilor-getting-started-java`.
