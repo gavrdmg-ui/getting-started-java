@@ -79,3 +79,16 @@ jobs:
           path: build/allure-report/
           retention-days: 14
           if-no-files-found: warn
+
+      - name: Notify Telegram
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_NOTIFY_PROJECT: ${{ github.repository }}
+          TELEGRAM_NOTIFY_CI: GitHub Actions
+          TELEGRAM_NOTIFY_BRANCH: ${{ github.ref_name }}
+          TELEGRAM_NOTIFY_COMMIT: ${{ github.sha }}
+          TELEGRAM_NOTIFY_STATUS: ${{ job.status }}
+          TELEGRAM_NOTIFY_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: java ci/TelegramNotifier.java build/test-results/test

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="tests.SampleAllPass" tests="3" skipped="0" failures="0" errors="0" time="1.5">
+  <testcase name="firstTest()" classname="tests.SampleAllPass" time="0.5"/>
+  <testcase name="secondTest()" classname="tests.SampleAllPass" time="0.5"/>
+  <testcase name="thirdTest()" classname="tests.SampleAllPass" time="0.5"/>
+</testsuite>

@@ -271,3 +271,80 @@ build/
 - `workflow_dispatch` проверен косвенно (run на push/PR);
   ручной запуск с inputs не выполнялся — при необходимости
   проверить через Actions → Run workflow.
+
+## Фаза 6 — Telegram-уведомления
+
+### Согласованные параметры
+
+- Источник уведомлений: GitHub Actions (Jenkins — фаза 7).
+- Исходы: **все** — шаг `if: always()`; внутри сообщения
+  различаются «нет JUnit XML» (сборка упала до тестов) и
+  «0 тестов».
+- Secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`
+  (Settings → Secrets → Actions). Значения в репозиторий
+  и чат не передавались.
+- Поведение при отсутствии secrets или ошибке API:
+  **шаг падает** (exit 1) — осознанный выбор пользователя.
+  Внимание: пока secrets не добавлены, notify-шаг будет
+  красным на каждом прогоне.
+- Реализация: `ci/TelegramNotifier.java` — single-file
+  Java-программа (JDK 11+), ноль зависимостей; запуск
+  `java ci/TelegramNotifier.java build/test-results/test`.
+  Python/node в локальном окружении отсутствуют — Java
+  работает и локально (JDK 17), и в CI.
+
+### Что изменено
+
+- `ci/TelegramNotifier.java`: парсит `*.xml` из
+  `build/test-results/test` (JUnit XML, `javax.xml` +
+  anti-XXE фичи), суммирует `tests/failures/errors/skipped`
+  по `testsuite` без двойного счёта вложенных suite;
+  собирает сообщение (проект, CI, branch@sha, статус job,
+  total/passed/failed/errors/skipped, ссылка на run);
+  POST `sendMessage` через `java.net.http`, timeout 15 с;
+  проверяет HTTP 200 и `"ok":true`; токен и chat_id не
+  логируются (URL с токеном не печатается, в лог идут
+  только HTTP-код и error_code/description).
+- `ci/MockTelegramApi.java`: локальный mock Bot API
+  (`com.sun.net.httpserver`), режимы `ok|http500|okfalse|
+  slow`; только для офлайн-проверки, в CI не используется.
+- `ci/fixtures/junit/{all-pass,mixed,broken,empty}/`:
+  JUnit XML fixtures (несколько suite, `testsuites`-обёртка,
+  failure/error/skipped, битый XML, пустой каталог).
+- `.github/workflows/tests.yml`: шаг `Notify Telegram`
+  (`if: always()`) с env из `secrets.*` и `github.*`.
+
+### Проверки без реальной отправки (mock HTTP)
+
+Все запуски — `java ci/TelegramNotifier.java <fixture>`
+против `MockTelegramApi` на `TELEGRAM_API_BASE=http://127.0.0.1:18099`:
+
+- all-pass: отправлено, `total=3 passed=3` — OK.
+- mixed (2 файла, `testsuites` + вложенные suite):
+  `total=7 passed=4 failed=1 errors=1 skipped=1` — без
+  двойного счёта — OK.
+- broken (1 валидный + 1 битый XML): counts валидного
+  файла + `Warning: 1 result file(s) could not be parsed` — OK.
+- empty dir и несуществующий каталог: сообщение
+  «no JUnit XML results found — build likely failed
+  before tests ran» — OK.
+- Без secrets: `ERROR: ... not configured`, exit 1 — OK.
+- HTTP 500: `ERROR: Telegram API HTTP 500`, exit 1 — OK.
+- `ok=false`: `ERROR: ... ok=false (error_code=400)
+  (description=mock bad request)`, exit 1 — OK.
+- timeout (mock sleep 20s > timeout 15s):
+  `ERROR: ... timed out after PT15S`, exit 1 — OK.
+- Исходный failure не маскируется: шаг notify идёт
+  последним с `if: always()`; при упавших тестах job
+  уже failure; ошибка notify на зелёном прогоне уронит
+  job — поведение согласовано («fail шага»).
+
+### Ограничения
+
+- Реальная отправка в Telegram НЕ выполнялась —
+  требует добавленных secrets и бота (фаза BotFather).
+  После добавления secrets первый же CI-прогон
+  покажет фактическое сообщение.
+- `job.status` в GitHub Actions принимает значения
+  success/failure/cancelled — cancelled-исходы
+  уведомляются так же (шаг `always()`).
