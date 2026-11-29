@@ -396,3 +396,85 @@ build/
   отчёт на Pages не обновляют (согласовано).
 - При ошибке сборки (нет `index.html`) deploy-report
   пропускается — сайт сохраняет предыдущий отчёт.
+
+## Фаза 7 — Jenkins Pipeline
+
+### Согласованные параметры
+
+- Jenkins: `https://jenkins.qa.guru/`, доступ по API
+  (логин `rdilor` + token из файла вне репозитория).
+- Job: `rdilor-getting-started-java` (pipeline из SCM,
+  `Jenkinsfile`, ветка `*/master`), создан через API
+  по образцу существующих job'ов.
+- Агент: label `java-jdk21` (JDK 21 Temurin, root,
+  Debian 13, без браузера и без docker CLI).
+- Allure: **Allure Jenkins plugin 3.0.0** (уже установлен),
+  генерация через `allure` step, `allureVersion: '2'` —
+  использует настроенную глобальную установку
+  `AllureCommandlineInstallation` (Allure CLI 2.32.0).
+- Статусы: падение тестов = **FAILURE** (естественный
+  результат упавшего stage); UNSTABLE не используется.
+- UNSTABLE vs FAILURE: junit/allure не меняют статус
+  (`resultPolicy: LEAVE_AS_IS`, `reportBuildPolicy: ALWAYS`).
+
+### Что изменено
+
+- `Jenkinsfile` (declarative): agent `java-jdk21`,
+  parameters BROWSER(chrome/firefox)/HEADLESS/BROWSER_SIZE;
+  stage `Prepare browser` — `apt-get install chromium
+  chromium-driver` + symlink `google-chrome → chromium`
+  (firefox → `firefox-esr`, не проверено);
+  stage `UI tests` — `./gradlew clean test` с `-D` параметрами
+  и `-DjavaToolchainVersion=21 -Dchromeoptions.args=
+  --no-sandbox,--disable-dev-shm-usage` (только chrome;
+  --no-sandbox — осознанный компромисс: агент=root в
+  контейнере, sandbox Chrome не стартует);
+  post{always}: junit (если есть XML), allure step
+  (если есть results), archiveArtifacts, Telegram notify
+  через `ci/TelegramNotifier.java` + `withCredentials`
+  (`telegram-bot-token`, `telegram-chat-id`); ошибка
+  notify → build FAILURE (согласованная семантика).
+- `build.gradle`: toolchain версия параметризована
+  `-DjavaToolchainVersion` (default 17); проброс
+  `chromeoptions.args` в тестовую JVM при наличии.
+
+### Найденные и исправленные проблемы (реальные прогоны)
+
+- Build #1: `-D` аргументы были на отдельных строках sh —
+  shell исполнял их как отдельные команды; исправлено
+  на одну строку (`0acb6e7`).
+- Build #4: при ошибке компиляции `post` брал **протухшие**
+  `allure-results`/`test-results` из workspace — добавлен
+  `gradlew clean` (`8e556e6`), build #5 подтвердил:
+  «No JUnit XML results», «No Allure results».
+- Агент без браузера → установка chromium в Prepare stage.
+- Toolchain 17 vs агент JDK 21 → `-DjavaToolchainVersion=21`.
+
+### Проверки на реальном агенте
+
+- Build #2 (master, success-тесты): тесты **3/3 passed**,
+  Chromium 156.0.8078.114 + ChromeDriver 156.0.8078.114,
+  `BUILD SUCCESSFUL`; junit recorded; Allure report
+  сгенерирован плагином и заархивирован. Build FAILURE
+  только из-за отсутствия credentials telegram-*.
+- Build #3 (сломанный assertion, temp-ветка): FAILURE,
+  3 tests / 1 failed, junit + Allure report + архивы
+  сохранены — диагностика при падении есть.
+- Build #4→#5 (ошибка компиляции): FAILURE; после clean —
+  корректные «No JUnit XML results»/«No Allure results».
+- Temp-ветка `temp-jenkins-failure-check` удалена,
+  job возвращён на `*/master`.
+
+### Ограничения
+
+- Реальная Telegram-отправка из Jenkins НЕ проверена:
+  credentials `telegram-bot-token` и `telegram-chat-id`
+  ещё не созданы в Jenkins — каждый прогон будет FAILURE
+  на шаге notify, пока их нет (согласованное поведение).
+- Allure-отчёт генерирует плагин Allure CLI **2.32.0**
+  (не наша 2.46.2) — результаты Allure Java 3
+  совместимы, но версии генераторов различаются.
+- `firefox` параметр реализован (`firefox-esr`), но не
+  проверен реальным прогоном.
+- Прогон build #6 (финальный, master) — см. статус
+  последнего build job'а `rdilor-getting-started-java`.
