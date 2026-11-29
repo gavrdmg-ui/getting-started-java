@@ -62,14 +62,7 @@ pipeline {
                     def chromeArgs = params.BROWSER == 'chrome'
                             ? '-Dchromeoptions.args=--no-sandbox,--disable-dev-shm-usage'
                             : ''
-                    sh """
-                        ./gradlew test --console=plain
-                        -Dbrowser=${params.BROWSER}
-                        -Dheadless=${params.HEADLESS}
-                        -DbrowserSize=${params.BROWSER_SIZE}
-                        -DjavaToolchainVersion=21
-                        ${chromeArgs}
-                    """
+                    sh "./gradlew test --console=plain -Dbrowser=${params.BROWSER} -Dheadless=${params.HEADLESS} -DbrowserSize=${params.BROWSER_SIZE} -DjavaToolchainVersion=21 ${chromeArgs}"
                 }
             }
         }
