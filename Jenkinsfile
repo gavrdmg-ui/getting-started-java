@@ -17,6 +17,11 @@ pipeline {
             defaultValue: '1920x1080',
             description: 'Browser window size (e.g. 1920x1080)'
         )
+        choice(
+            name: 'TELEGRAM_NOTIFY',
+            choices: ['true', 'false'],
+            description: 'Send Telegram notification'
+        )
         string(
             name: 'TELEGRAM_BOT_TOKEN',
             defaultValue: '',
@@ -109,7 +114,9 @@ pipeline {
 
             script {
                 env.TELEGRAM_NOTIFY_STATUS = currentBuild.currentResult ?: 'UNKNOWN'
-                if (!params.TELEGRAM_BOT_TOKEN?.trim() || !params.TELEGRAM_CHAT_ID?.trim()) {
+                if (params.TELEGRAM_NOTIFY != 'true') {
+                    echo 'Telegram notification disabled by TELEGRAM_NOTIFY parameter'
+                } else if (!params.TELEGRAM_BOT_TOKEN?.trim() || !params.TELEGRAM_CHAT_ID?.trim()) {
                     echo 'Telegram parameters not provided - notification skipped'
                 } else {
                     try {

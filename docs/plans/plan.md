@@ -313,6 +313,9 @@ build/
   failure/error/skipped, битый XML, пустой каталог).
 - `.github/workflows/tests.yml`: шаг `Notify Telegram`
   (`if: always()`) с env из `secrets.*` и `github.*`.
+  Позже добавлен input `telegramNotify` (workflow_dispatch,
+  default `true`): `false` отключает шаг; на push/PR
+  inputs отсутствуют → уведомление отправляется всегда.
 
 ### Проверки без реальной отправки (mock HTTP)
 
@@ -439,6 +442,9 @@ build/
   развернуть в sandboxed pipeline — значение было бы
   видно только как маска, поэтому выбран string;
   компромисс: токен виден в параметрах job'а).
+  Позже добавлен choice-параметр `TELEGRAM_NOTIFY`
+  (true/false, default `true`) — `false` отключает
+  уведомление без запуска тестов заново.
   Пустые параметры → notify пропускается с warning;
   ошибка отправки → build FAILURE (согласованная
   семантика). Credentials в Jenkins не требуются.

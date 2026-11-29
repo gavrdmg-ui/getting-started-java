@@ -21,6 +21,11 @@ on:
         description: Browser window size (e.g. 1920x1080)
         type: string
         default: 1920x1080
+      telegramNotify:
+        description: Send Telegram notification (push/PR runs always notify)
+        type: choice
+        options: ['true', 'false']
+        default: 'true'
 
 permissions:
   contents: read
@@ -83,7 +88,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Notify Telegram
-        if: always()
+        if: always() && inputs.telegramNotify != 'false'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
