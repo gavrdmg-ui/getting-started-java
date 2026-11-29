@@ -341,10 +341,12 @@ build/
 
 ### Ограничения
 
-- Реальная отправка в Telegram НЕ выполнялась —
-  требует добавленных secrets и бота (фаза BotFather).
-  После добавления secrets первый же CI-прогон
-  покажет фактическое сообщение.
+- Реальная отправка проверена после добавления secrets:
+  run 46248408842 (push `6888d3a` в master) — job **success**,
+  шаг `Notify Telegram` success, в логе `Telegram notification
+  sent` (печатается только после `ok:true` от Bot API);
+  secrets в логе замаскированы `***`. Фактическое сообщение
+  доставлено в Telegram-чат пользователя.
 - `job.status` в GitHub Actions принимает значения
   success/failure/cancelled — cancelled-исходы
   уведомляются так же (шаг `always()`).
